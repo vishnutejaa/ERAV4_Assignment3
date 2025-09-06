@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Article Summarizer</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Sumcyclopedia</h1>
+        
+        <!-- API Key Configuration -->
+        <div class="section">
+            <label for="apiKey">Gemini API Key:</label>
+            <input type="password" id="apiKey" placeholder="Enter your Gemini API key">
+            <button id="saveApiKey">Save</button>
+        </div>
+
+        <!-- Email Configuration -->
+        <div class="section">
+            <label for="email">Email Address:</label>
+            <input type="email" id="email" placeholder="Enter email for summaries">
+            <button id="saveEmail">Save</button>
+        </div>
+
+        <!-- Current Page Actions -->
+        <div class="section">
+            <h3>Current Page</h3>
+            <div id="currentPageInfo">
+                <p id="pageTitle">No page loaded</p>
+                <p id="pageUrl">No URL available</p>
+            </div>
+            <button id="readArticle" disabled>Read & Summarize Article</button>
+        </div>
+
+        <!-- Status and Progress -->
+        <div class="section">
+            <div id="status" class="status"></div>
+            <div id="progress" class="progress hidden">
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                <span id="progressText">Processing...</span>
+            </div>
+        </div>
+
+        <!-- Recent Summaries -->
+        <div class="section">
+            <h3>Recent Summaries</h3>
+            <div id="recentSummaries"></div>
+        </div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>
+
+

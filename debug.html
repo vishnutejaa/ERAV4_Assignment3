@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extension Debug Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .button:hover {
+            background: #0056b3;
+        }
+        .button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            margin: 10px 0;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Extension Debug Page</h1>
+        <p>This page helps debug the Article Summarizer extension. Use the buttons below to test different functionality.</p>
+        
+        <h2>Background Script Tests</h2>
+        <button class="button" onclick="testPing()">Test Ping</button>
+        <button class="button" onclick="testStorage()">Test Storage</button>
+        <button class="button" onclick="testMessage()">Test Message</button>
+        <button class="button" onclick="clearLog()">Clear Log</button>
+        
+        <div id="status" class="status info">Ready to test. Click a button above.</div>
+        
+        <h3>Debug Log</h3>
+        <div id="log" class="log"></div>
+        
+        <h3>Extension Status</h3>
+        <div id="extensionStatus">Checking...</div>
+    </div>
+
+    <script>
+        let logElement;
+        let statusElement;
+        let extensionStatusElement;
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}`;
+            
+            if (logElement) {
+                logElement.innerHTML += logEntry + '\n';
+                logElement.scrollTop = logElement.scrollHeight;
+            }
+            
+            console.log(logEntry);
+        }
+
+        function showStatus(message, type = 'info') {
+            if (statusElement) {
+                statusElement.textContent = message;
+                statusElement.className = `status ${type}`;
+            }
+            log(message, type);
+        }
+
+        function checkExtensionStatus() {
+            if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
+                extensionStatusElement.innerHTML = `
+                    <strong>Extension Found:</strong> ${chrome.runtime.id}<br>
+                    <strong>Manifest:</strong> ${chrome.runtime.getManifest().name} v${chrome.runtime.getManifest().version}
+                `;
+                log('Extension found and accessible', 'success');
+            } else {
+                extensionStatusElement.innerHTML = '<strong>Extension Not Found:</strong> Make sure the extension is loaded and this page is allowed to access it.';
+                log('Extension not found or not accessible', 'error');
+            }
+        }
+
+        async function testPing() {
+            try {
+                showStatus('Testing ping to background script...', 'info');
+                
+                const response = await chrome.runtime.sendMessage({ action: 'ping' });
+                log('Ping response received: ' + JSON.stringify(response));
+                
+                if (response && response.success) {
+                    showStatus('Ping successful! Background script is responding.', 'success');
+                } else {
+                    showStatus('Ping failed: ' + (response?.error || 'Unknown error'), 'error');
+                }
+                
+            } catch (error) {
+                log('Ping error: ' + error.message, 'error');
+                showStatus('Ping failed: ' + error.message, 'error');
+            }
+        }
+
+        async function testStorage() {
+            try {
+                showStatus('Testing storage access...', 'info');
+                
+                // Test writing to storage
+                await chrome.storage.local.set({ testKey: 'testValue' });
+                log('Storage write successful');
+                
+                // Test reading from storage
+                const result = await chrome.storage.local.get(['testKey']);
+                log('Storage read result: ' + JSON.stringify(result));
+                
+                if (result.testKey === 'testValue') {
+                    showStatus('Storage test successful!', 'success');
+                } else {
+                    showStatus('Storage test failed: unexpected value', 'error');
+                }
+                
+                // Clean up
+                await chrome.storage.local.remove(['testKey']);
+                
+            } catch (error) {
+                log('Storage test error: ' + error.message, 'error');
+                showStatus('Storage test failed: ' + error.message, 'error');
+            }
+        }
+
+        async function testMessage() {
+            try {
+                showStatus('Testing message to background script...', 'info');
+                
+                const response = await chrome.runtime.sendMessage({ 
+                    action: 'testMessage',
+                    data: { test: true, timestamp: Date.now() }
+                });
+                
+                log('Test message response: ' + JSON.stringify(response));
+                
+                if (response && response.error && response.error.includes('Unknown action')) {
+                    showStatus('Message test successful! Background script received and responded to unknown action.', 'success');
+                } else {
+                    showStatus('Message test completed with response: ' + JSON.stringify(response), 'info');
+                }
+                
+            } catch (error) {
+                log('Message test error: ' + error.message, 'error');
+                showStatus('Message test failed: ' + error.message, 'error');
+            }
+        }
+
+        function clearLog() {
+            if (logElement) {
+                logElement.innerHTML = '';
+            }
+            showStatus('Log cleared', 'info');
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            logElement = document.getElementById('log');
+            statusElement = document.getElementById('status');
+            extensionStatusElement = document.getElementById('extensionStatus');
+            
+            log('Debug page loaded');
+            checkExtensionStatus();
+            
+            // Check extension status every 5 seconds
+            setInterval(checkExtensionStatus, 5000);
+        });
+    </script>
+</body>
+</html>
+
